@@ -1279,10 +1279,10 @@
   const MODE_KEY = 'nightward_v12_mode';
   const WORLDS = [
     { id: 'village', hy: 'Գիշերային Գյուղ', en: 'Night Village', descHy: 'Գյուղ, ճանապարհներ և անտառ', descEn: 'Village, roads and forest', color: '#ffb35c', need: 0 },
-    { id: 'sanctuary', hy: 'Հնագույն Տաճար', en: 'Ancient Sanctuary', descHy: 'Սկզբնական տարածք', descEn: 'Starting region', color: '#3ce3d0', need: 0 },
-    { id: 'astral', hy: 'Աստղային Սրբավայր', en: 'Astral Sanctuary', descHy: 'Աստղային ավերակներ', descEn: 'Starlit ruins', color: '#9a9fff', need: 1 },
-    { id: 'emerald', hy: 'Զմրուխտյա Ավերակներ', en: 'Emerald Ruins', descHy: 'Կենդանի արմատներ և հին ուժեր', descEn: 'Living roots and ancient power', color: '#55d89a', need: 3 },
-    { id: 'forge', hy: 'Հրային Դարբնոց', en: 'Infernal Forge', descHy: 'Լավայի և կրակի աշխարհ', descEn: 'A realm of lava and flame', color: '#ff8a42', need: 5 }
+    // { id: 'sanctuary', hy: 'Հնագույն Տաճար', en: 'Ancient Sanctuary', descHy: 'Սկզբնական տարածք', descEn: 'Starting region', color: '#3ce3d0', need: 0 },
+    // { id: 'astral', hy: 'Աստղային Սրբավայր', en: 'Astral Sanctuary', descHy: 'Աստղային ավերակներ', descEn: 'Starlit ruins', color: '#9a9fff', need: 1 },
+    // { id: 'emerald', hy: 'Զմրուխտյա Ավերակներ', en: 'Emerald Ruins', descHy: 'Կենդանի արմատներ և հին ուժեր', descEn: 'Living roots and ancient power', color: '#55d89a', need: 3 },
+    // { id: 'forge', hy: 'Հրային Դարբնոց', en: 'Infernal Forge', descHy: 'Լավայի և կրակի աշխարհ', descEn: 'A realm of lava and flame', color: '#ff8a42', need: 5 }
   ];
   const MODES = {
     normal: { hy: 'Սովորական', en: 'Standard', descHy: 'Սովորական դժվարություն', descEn: 'Standard difficulty' },
@@ -1335,7 +1335,7 @@
       const fromMenu = localStorage.getItem('nw_world_id');
       if (WORLDS.some(world => world.id === fromMenu)) return fromMenu;
     } catch (_) { }
-    return 'sanctuary';
+    return 'village';
   }
 
   let worldUiSignature = '';
