@@ -1,0 +1,55 @@
+NIGHTWARD PRO — PATCH VALIDATION REPORT
+======================================
+Patch date: 2026-12-28
+
+CHANGES INCLUDED
+----------------
+1. Save/world migration
+   - Existing valid map selection is preserved.
+   - The legacy menu-world key is migrated when the main map key is missing.
+   - If both keys are valid but disagree, the selected-map key is authoritative
+     and both keys are synchronized.
+   - The new-player default is applied only when no valid map exists and no
+     existing game/progression save is detected. Existing saves fall back to
+     Ancient Sanctuary rather than being silently moved to Night Village.
+
+2. World unlock and selection consistency
+   - World unlock requirements are shared by the V12 world panel and compact
+     selector: Village 0, Sanctuary 0, Astral 1, Emerald 3, Forge 5 Boss defeats.
+   - World cards refresh when Boss progress changes.
+   - The menu, V12 panel, map selector, and active map storage keys are synced
+     through one selection path without forcing a page reload.
+   - Locked worlds cannot be selected through the compact map selector.
+   - Removed the incorrect behavior that could count a live/despawned Boss as
+     defeated and grant progression rewards; only hp <= 0 counts as a defeat.
+
+3. Performance and persistence
+   - Adaptive canvas resolution steps down after sustained slow performance and
+     restores quality gradually after sustained headroom.
+   - Deferred localStorage writes retain failed entries for a later flush.
+   - localStorage.clear() now clears pending deferred writes as well.
+
+VALIDATION PERFORMED
+--------------------
+- All 18 JavaScript files pass Node.js syntax checks.
+- Static HTML scan: 52 IDs; no duplicate IDs.
+- All local script and stylesheet references in index.html resolve.
+- ZIP archive integrity check passes.
+- Custom Node tests: 5 map migration/lock tests passed.
+- Custom Node test: adaptive-resolution downshift and recovery passed.
+
+LIMITATIONS
+-----------
+- A real browser smoke test was attempted with Chromium but local page navigation
+  was blocked by the execution environment (ERR_BLOCKED_BY_ADMINISTRATOR).
+- Therefore this archive is statically validated and has targeted unit checks,
+  but full gameplay, device-specific touch behavior, boss balance, and all level
+  transitions have not been certified through an interactive browser session.
+- Combat balance values were intentionally not changed without being able to
+  play-test the result; changing these numbers blindly could make the game less
+  balanced rather than better.
+
+SAVE SAFETY
+-----------
+- No save data is embedded in or reset by this archive.
+- The existing localStorage save keys and game systems remain in place.

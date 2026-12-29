@@ -1,0 +1,20 @@
+NIGHTWARD PRO — REVIEW AND FIXES
+Version: 2026-12-26 review build
+
+FIXES APPLIED
+1. Offline styling: index.html now loads the bundled tailwind.css instead of the Tailwind CDN runtime. This removes the Tailwind CDN dependency and lets the bundled utility styles load locally.
+2. Daily mission date: commercial.js now calculates the calendar date in the player's local timezone rather than UTC. Daily mission resets therefore happen at local midnight (including Armenia), not at 04:00 local time.
+3. Skill Tree dash passive: skilltree.js now applies the dash cooldown reduction only after a dash actually starts. Previously, blocked dash attempts could also reduce the active cooldown.
+
+STATIC VALIDATION
+- All 9 JavaScript files pass `node --check`.
+- index.html has 50 static IDs and no duplicate IDs.
+- All relative script and stylesheet references in index.html resolve to files in the project.
+- The remaining getElementById references absent from the initial HTML are dynamically created by the corresponding UI scripts.
+
+LIMITATIONS
+- A full interactive browser test could not be completed in this environment because browser navigation to the local test page was blocked by the environment's administrator policy.
+- Therefore gameplay controls, all levels, mobile behavior, save migration, and boss encounters still require manual testing in a normal browser. This build is statically validated, not certified as fully gameplay-tested.
+
+IMPORTANT
+- Existing game files, progression systems, maps, and save keys were preserved. No save data was intentionally reset.

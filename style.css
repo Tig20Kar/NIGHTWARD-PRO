@@ -1,0 +1,288 @@
+:root {
+    --bg-obsidian: #0d0f17;
+    --bg-slate: #151926;
+    --gold: #f5b942;
+    --gold-dim: #b88424;
+    --crimson: #e84855;
+    --teal: #3ce3d0;
+    --frost: #7bdff2;
+    --violet: #b388ff;
+    --panel-bg: rgba(14, 17, 27, 0.92);
+    --panel-border: rgba(245, 185, 66, 0.35);
+}
+
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+html,
+body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-obsidian);
+    color: #f3f4f8;
+    font-family: 'Noto Sans Armenian', 'Inter', system-ui, sans-serif;
+    touch-action: none;
+}
+
+.font-display {
+    font-family: 'Cinzel', 'Noto Sans Armenian', serif;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+}
+
+.glass-panel {
+    background: linear-gradient(160deg, rgba(22, 26, 40, 0.96), rgba(10, 12, 20, 0.96));
+    border: 1px solid var(--panel-border);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.btn-gold {
+    background: linear-gradient(180deg, #f7c75c 0%, #d49122 100%);
+    color: #161106;
+    border: 1px solid #ffe08a;
+    box-shadow: 0 4px 18px rgba(245, 185, 66, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+}
+
+.btn-gold:hover:not(:disabled) {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 24px rgba(245, 185, 66, 0.5);
+}
+
+.btn-gold:active:not(:disabled) {
+    transform: translateY(1px) scale(0.98);
+}
+
+.btn-gold:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-ghost {
+    background: rgba(255, 255, 255, 0.06);
+    color: #e5e7eb;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+.btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(245, 185, 66, 0.5);
+}
+
+.btn-ghost:active {
+    transform: scale(0.97);
+}
+
+.upgrade-card {
+    background: linear-gradient(170deg, rgba(28, 33, 52, 0.96), rgba(15, 18, 30, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.upgrade-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold);
+    box-shadow: 0 12px 32px rgba(245, 185, 66, 0.25);
+}
+
+.safe-pad {
+    padding-top: max(0.5rem, env(safe-area-inset-top));
+    padding-right: max(0.75rem, env(safe-area-inset-right));
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    padding-left: max(0.75rem, env(safe-area-inset-left));
+}
+
+.modal-scroll {
+    max-height: calc(100dvh - 1.5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+}
+
+/* Mobile Landscape Enforcement Overlay */
+#rotateOverlay {
+    display: none;
+}
+
+@media (max-width: 767px) and (orientation: portrait) {
+    #rotateOverlay {
+        display: flex !important;
+    }
+}
+
+@keyframes pulseGlow {
+
+    0%,
+    100% {
+        text-shadow: 0 0 18px rgba(245, 185, 66, 0.45), 0 0 38px rgba(60, 227, 208, 0.2);
+    }
+
+    50% {
+        text-shadow: 0 0 28px rgba(245, 185, 66, 0.75), 0 0 54px rgba(60, 227, 208, 0.35);
+    }
+}
+
+.title-glow {
+    animation: pulseGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes phoneRotate {
+
+    0%,
+    15% {
+        transform: rotate(0deg);
+    }
+
+    45%,
+    75% {
+        transform: rotate(-90deg);
+    }
+
+    100% {
+        transform: rotate(0deg);
+    }
+}
+
+.rotate-anim {
+    animation: phoneRotate 2.2s ease-in-out infinite;
+}
+
+@keyframes bossWarn {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -12px) scale(0.95);
+    }
+
+    15%,
+    80% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: translate(-50%, 8px) scale(0.98);
+    }
+}
+
+.boss-banner-anim {
+    animation: bossWarn 3s ease forwards;
+}
+
+#langGate {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: radial-gradient(circle at center, #14172b 0%, #06070f 100%);
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+#langGate.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.lang-gate-card {
+    width: min(380px, 100%);
+    padding: 28px 24px;
+    border-radius: 20px;
+    border: 1px solid rgba(66, 232, 220, 0.35);
+    background: rgba(12, 16, 30, 0.92);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+    text-align: center;
+    font-family: system-ui, -apple-system, sans-serif;
+}
+
+.lang-gate-logo {
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 0.22em;
+    color: #f5b942;
+    margin-bottom: 8px;
+}
+
+.lang-gate-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.8);
+    margin-bottom: 22px;
+}
+
+.lang-gate-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.lang-gate-btns button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.lang-gate-btns button:hover {
+    transform: translateY(-2px);
+    border-color: #3ce3d0;
+    background: rgba(60, 227, 208, 0.12);
+}
+
+.lang-flag {
+    font-size: 26px;
+    line-height: 1;
+}
+
+.lang-gate-btns b {
+    font-size: 14px;
+    font-weight: 800;
+}
+
+/* Բարձրացնում ենք կլոր Dash կոճակը ունակությունների վահանակից վերև՝ եռանկյուն ստանալու համար */
+#dashBtn,
+.dash-btn,
+#btnDash {
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 86px !important; /* փորձիր 80px–92px՝ քո աչքով ամենագեղեցիկ դիրքի համար */
+  z-index: 46 !important;
+}
+
+/* Performance: blurring a canvas that changes every frame is very expensive on phones */
+#hud .backdrop-blur-sm {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+
+/* Եթե ունի #minimap կամ #nw-minimap id */
+#minimap, #nw-minimap, .minimap {
+  display: none !important;
+}

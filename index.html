@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="hy">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>ԳԻՇԵՐԱՅԻՆ ԱՆՑՈՒՄ — NIGHTWARD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Sans+Armenian:wght@400;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="menu.css">
+
+</head>
+
+<body class="relative w-full h-[100dvh] overflow-hidden select-none">
+
+    <div id="langGate" class="hidden">
+        <div class="lang-gate-card">
+            <div class="lang-gate-logo">NIGHTWARD</div>
+            <div class="lang-gate-title">Ընտրեք լեզուն / Select Language</div>
+            <div class="lang-gate-btns">
+                <button type="button" data-pick-lang="hy">
+                    <span class="lang-flag">🇦🇲</span>
+                    <b>Հայերեն</b>
+                </button>
+                <button type="button" data-pick-lang="en">
+                    <span class="lang-flag">🇬🇧</span>
+                    <b>English</b>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="gameLoader">
+        <div class="loader-dots">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="loader-text">ԲԵՌՆՎՈՒՄ Է...</div>
+        <div class="loader-bar-wrap">
+            <div class="loader-bar-fill" id="loaderBarFill"></div>
+        </div>
+    </div>
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Mobile Landscape Enforcement Overlay -->
+    <div id="rotateOverlay"
+        class="fixed inset-0 z-[100] bg-[#090b12] flex-col items-center justify-center p-6 text-center">
+        <div class="w-16 h-16 mb-5 text-[#f5b942] rotate-anim">
+            <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"
+                stroke-linejoin="round" class="w-full h-full">
+                <rect x="18" y="8" width="28" height="48" rx="5"></rect>
+                <line x1="28" y1="48" x2="36" y2="48"></line>
+            </svg>
+        </div>
+        <h2 id="rotateTitle" class="text-xl font-bold text-[#f5b942] mb-2">Պտտեք սարքը հորիզոնական դիրքի</h2>
+        <p id="rotateSub" class="text-sm text-gray-300 max-w-xs">Ավելի լավ խաղային փորձի համար օգտագործեք էկրանի
+            հորիզոնական (Landscape) ռեժիմը։</p>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden fixed inset-0 z-10 pointer-events-none safe-pad flex flex-col justify-between">
+        <!-- Top HUD Bar -->
+        <div class="flex items-start justify-between gap-2 w-full">
+            <!-- Left: Level + HP + XP -->
+            <div
+                class="flex items-center gap-2.5 bg-[#0c0f19]/80 border border-white/10 rounded-xl px-2.5 py-1.5 backdrop-blur-sm min-w-[180px] sm:min-w-[240px]">
+                <div
+                    class="flex flex-col items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-gradient-to-br from-[#3ce3d0]/25 to-[#0e2a33] border border-[#3ce3d0]/60 shrink-0">
+                    <span class="text-[9px] uppercase tracking-wider text-[#3ce3d0] leading-none"
+                        data-i18n="lvlShort">ՄԿ</span>
+                    <span id="hudLevel" class="text-sm sm:text-base font-extrabold text-white leading-tight">1</span>
+                </div>
+                <div class="flex-1 flex flex-col gap-1 min-w-0">
+                    <!-- HP Bar -->
+                    <div
+                        class="relative w-full h-3 sm:h-3.5 bg-black/60 rounded-full overflow-hidden border border-white/10">
+                        <div id="hudHpFill"
+                            class="h-full bg-gradient-to-r from-[#b52232] via-[#e84855] to-[#ff6b77] transition-all duration-150"
+                            style="width: 100%"></div>
+                        <span id="hudHpText"
+                            class="absolute inset-0 flex items-center justify-center text-[9px] sm:text-[10px] font-bold text-white drop-shadow">100
+                            / 100</span>
+                    </div>
+                    <!-- XP Bar -->
+                    <div
+                        class="relative w-full h-2 sm:h-2.5 bg-black/60 rounded-full overflow-hidden border border-white/10">
+                        <div id="hudXpFill"
+                            class="h-full bg-gradient-to-r from-[#1f9e95] to-[#3ce3d0] transition-all duration-100"
+                            style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: Timer & Counters -->
+            <div
+                class="flex items-center gap-2 sm:gap-4 bg-[#0c0f19]/80 border border-white/10 rounded-xl px-3 py-1.5 backdrop-blur-sm">
+                <div id="hudTimer" class="font-display text-sm sm:text-lg font-bold tracking-wider text-white">00:00
+                </div>
+                <div class="h-4 w-px bg-white/15"></div>
+                <div class="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#e84855]" title="Kills">
+                    <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="currentColor">
+                        <path
+                            d="M12 2C7.58 2 4 5.58 4 10c0 2.75 1.38 5.17 3.5 6.62V20c0 .55.45 1 1 1h7c.55 0 1-.45 1-1v-3.38C18.62 15.17 20 12.75 20 10c0-4.42-3.58-8-8-8zm-2.5 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
+                    </svg>
+                    <span id="hudKills">0</span>
+                </div>
+                <div class="flex items-center gap-1 text-xs sm:text-sm font-bold text-[#f5b942]" title="Gold">
+                    <span
+                        class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-gradient-to-br from-[#ffe28a] to-[#c98412] border border-[#fff2b2] inline-block"></span>
+                    <span id="hudGold">0</span>
+                </div>
+            </div>
+
+            <!-- Right: Action Buttons -->
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="btnMute" class="btn-ghost w-9 h-9 rounded-lg flex items-center justify-center"
+                    aria-label="Mute">
+                    <svg id="iconSoundOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="iconSoundOff" class="w-4 h-4 hidden text-[#e84855]" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+                <button id="btnFullscreen" class="btn-ghost w-9 h-9 rounded-lg flex items-center justify-center"
+                    aria-label="Fullscreen">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3">
+                        </path>
+                    </svg>
+                </button>
+                <button id="btnPause" class="btn-ghost w-9 h-9 rounded-lg flex items-center justify-center"
+                    aria-label="Pause">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Weapons Strip (compact) -->
+        <div id="hudWeapons" class="flex items-center gap-1.5 mt-1.5 flex-wrap"></div>
+
+        <!-- Bottom: Boss HP Bar -->
+        <div class="w-full flex flex-col items-center justify-end mt-auto pb-1">
+            <div id="bossBarWrap"
+                class="hidden w-full max-w-md bg-[#0c0f19]/90 border border-[#f5b942]/50 rounded-xl px-3 py-1.5 shadow-lg">
+                <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+                    <span class="text-[#f5b942] flex items-center gap-1">
+                        <span>👑</span>
+                        <span id="bossName">ՊԱՀԱԿ ԱՐՔԱ</span>
+                    </span>
+                    <span id="bossHpText" class="text-white/90">0 / 0</span>
+                </div>
+                <div class="w-full h-3 bg-black/70 rounded-full overflow-hidden border border-[#e84855]/40">
+                    <div id="bossHpFill"
+                        class="h-full bg-gradient-to-r from-[#8c1623] via-[#e84855] to-[#f5b942] transition-all duration-100"
+                        style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Boss Warning Banner -->
+    <div id="bossWarning"
+        class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-5 py-2 rounded-full bg-[#3a0d16]/90 border border-[#f5b942]/70 text-[#f5b942] font-bold text-sm sm:text-base tracking-wide shadow-2xl">
+        ⚠️ <span id="bossWarningText">ՊԱՀԱԿԸ ՄՈՏԵՆՈՒՄ Է</span>
+    </div>
+
+    <!-- Main Menu Screen -->
+    <div id="menuScreen"
+        class="fixed inset-0 z-30 flex items-center justify-center p-3 bg-[radial-gradient(circle_at_center,rgba(20,24,42,0.58)_0%,rgba(8,10,16,0.92)_100%)]">
+        <div class="glass-panel rounded-2xl w-full max-w-lg p-5 sm:p-7 text-center relative modal-scroll">
+            <!-- Language Toggle -->
+            <div
+                class="absolute top-3.5 right-3.5 flex items-center gap-1 bg-black/40 p-1 rounded-lg border border-white/10">
+                <button data-lang="hy" class="lang-btn px-2 py-0.5 text-xs font-bold rounded transition">HY</button>
+                <button data-lang="en" class="lang-btn px-2 py-0.5 text-xs font-bold rounded transition">EN</button>
+            </div>
+
+            <!-- Saved Gold Pill -->
+            <div
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5b942]/10 border border-[#f5b942]/40 text-[#f5b942] text-xs font-bold mb-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#ffe28a] to-[#c98412]"></span>
+                <span id="menuGold">0</span>
+            </div>
+
+            <h1 class="font-display text-3xl sm:text-4xl font-extrabold tracking-wider text-[#f5b942] title-glow mb-1"
+                data-i18n="gameTitle">ԳԻՇԵՐԱՅԻՆ ԱՆՑՈՒՄ</h1>
+            <p class="text-xs sm:text-sm text-[#3ce3d0]/90 font-semibold tracking-widest uppercase mb-4"
+                data-i18n="gameSubtitle">NIGHTWARD • 2D Action Roguelike</p>
+
+            <p class="text-xs sm:text-sm text-gray-300 leading-relaxed mb-5 max-w-md mx-auto" data-i18n="menuDesc">
+                Գոյատևեք ստվերների հորդաների դեմ, հավաքեք հոգու բյուրեղներ, կառուցեք հզոր զենքերի համադրություն և հաղթեք
+                Պահակ Արքային։
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 mb-4">
+                <button id="btnPlay"
+                    class="btn-gold w-full sm:w-auto px-8 py-3 rounded-xl font-extrabold text-sm sm:text-base tracking-wide"
+                    data-i18n="play">
+                    ՍԿՍԵԼ ԽԱՂԸ
+                </button>
+                <button id="btnOpenShop" class="btn-ghost w-full sm:w-auto px-6 py-3 rounded-xl font-bold text-sm"
+                    data-i18n="shop">
+                    ԽԱՆՈՒԹ
+                </button>
+            </div>
+
+            <div class="flex items-center justify-center gap-4 text-[11px] text-gray-400 border-t border-white/10 pt-3">
+                <span data-i18n="controlsHint">WASD / Սլաքներ կամ Հպման ջոյսթիք</span>
+                <span>•</span>
+                <span><span data-i18n="bestTimeLabel">Լավագույն ժամանակ</span>: <strong id="menuBestTime"
+                        class="text-white">00:00</strong></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Permanent Upgrades Shop Modal -->
+    <div id="shopScreen"
+        class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-xl p-5 modal-scroll">
+            <div class="flex items-center justify-between mb-4">
+                <div>
+                    <h2 class="text-xl font-extrabold text-[#f5b942]" data-i18n="shopTitle">Մշտական Բարելավումներ</h2>
+                    <p class="text-xs text-gray-400" data-i18n="shopSub">Պահպանվում են բոլոր խաղերի միջև</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <div
+                        class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f5b942]/15 border border-[#f5b942]/40 text-[#f5b942] text-sm font-bold">
+                        <span class="w-2.5 h-2.5 rounded-full bg-gradient-to-br from-[#ffe28a] to-[#c98412]"></span>
+                        <span id="shopGold">0</span>
+                    </div>
+                    <button id="btnCloseShop" class="btn-ghost w-9 h-9 rounded-lg font-bold">✕</button>
+                </div>
+            </div>
+
+            <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4"></div>
+
+            <div class="flex justify-end">
+                <button id="btnCloseShopBottom" class="btn-gold px-6 py-2 rounded-xl font-bold text-sm"
+                    data-i18n="back">ՎԵՐԱԴԱՌՆԱԼ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Level-Up 3-Card Selection Modal -->
+    <div id="levelUpScreen"
+        class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-3xl p-4 sm:p-6 modal-scroll">
+            <div class="text-center mb-4">
+                <div class="inline-block px-3 py-0.5 rounded-full bg-[#3ce3d0]/15 border border-[#3ce3d0]/50 text-[#3ce3d0] text-xs font-bold mb-1"
+                    data-i18n="levelUpBadge">ՆՈՐ ՄԱԿԱՐԴԱԿ</div>
+                <h2 class="text-xl sm:text-2xl font-extrabold text-white" data-i18n="chooseUpgrade">Ընտրեք բարելավում
+                </h2>
+            </div>
+            <div id="upgradeCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+        </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pauseScreen"
+        class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/70 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-sm p-6 text-center modal-scroll">
+            <h2 class="text-2xl font-extrabold text-[#f5b942] mb-4" data-i18n="paused">ԴԱԴԱՐ</h2>
+            <div
+                class="flex items-center justify-center gap-1 bg-black/40 p-1 rounded-lg border border-white/10 w-fit mx-auto mb-5">
+                <button data-lang="hy" class="lang-btn px-3 py-1 text-xs font-bold rounded transition">HY</button>
+                <button data-lang="en" class="lang-btn px-3 py-1 text-xs font-bold rounded transition">EN</button>
+            </div>
+            <div class="flex flex-col gap-2.5">
+                <button id="btnResume" class="btn-gold w-full py-2.5 rounded-xl font-extrabold text-sm"
+                    data-i18n="resume">ՇԱՐՈՒՆԱԿԵԼ</button>
+                <button id="btnRestartPause" class="btn-ghost w-full py-2.5 rounded-xl font-bold text-sm"
+                    data-i18n="restart">ՍԿՍԵԼ ՆՈՐԻՑ</button>
+                <button id="btnQuitMenu" class="btn-ghost w-full py-2.5 rounded-xl font-bold text-sm text-gray-300"
+                    data-i18n="mainMenu">ԳԼԽԱՎՈՐ ՄԵՆՅՈՒ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverScreen"
+        class="hidden fixed inset-0 z-40 flex items-center justify-center p-3 bg-black/80 backdrop-blur-sm">
+        <div class="glass-panel rounded-2xl w-full max-w-md p-5 sm:p-6 text-center modal-scroll">
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-[#e84855] mb-1" data-i18n="gameOver">ԽԱՂՆ ԱՎԱՐՏՎԵՑ</h2>
+            <p class="text-xs text-gray-400 mb-4" data-i18n="gameOverSub">Ստվերները հաղթեցին, բայց ձեր ոսկին պահպանված
+                է։</p>
+
+            <div class="grid grid-cols-2 gap-2.5 text-left mb-4">
+                <div class="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                    <div class="text-[11px] text-gray-400" data-i18n="statTime">Ժամանակ</div>
+                    <div id="statTime" class="text-base font-extrabold text-white">00:00</div>
+                </div>
+                <div class="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                    <div class="text-[11px] text-gray-400" data-i18n="statBest">Լավագույնը</div>
+                    <div id="statBest" class="text-base font-extrabold text-[#3ce3d0]">00:00</div>
+                </div>
+                <div class="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                    <div class="text-[11px] text-gray-400" data-i18n="statKills">Սպանվածներ</div>
+                    <div id="statKills" class="text-base font-extrabold text-[#e84855]">0</div>
+                </div>
+                <div class="bg-black/40 border border-white/10 rounded-xl p-2.5">
+                    <div class="text-[11px] text-gray-400" data-i18n="statGold">Վաստակած ոսկի</div>
+                    <div id="statGold" class="text-base font-extrabold text-[#f5b942]">+0</div>
+                </div>
+            </div>
+
+            <!-- Demo Rewarded Ad Revive Hook -->
+            <button id="btnReviveAd"
+                class="w-full py-2.5 px-4 rounded-xl mb-2.5 font-extrabold text-sm bg-gradient-to-r from-[#219ebc] to-[#3ce3d0] text-[#051a1d] border border-[#9bf6ff] shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2">
+                <span>📺</span>
+                <span data-i18n="reviveAd">ՎԵՐԱԿԵՆԴԱՆԱԼ (ԴԵՄՈ ԳՈՎԱԶԴ)</span>
+            </button>
+
+            <div class="flex gap-2.5">
+                <button id="btnGameOverShop" class="btn-ghost flex-1 py-2.5 rounded-xl font-bold text-sm"
+                    data-i18n="shop">ԽԱՆՈՒԹ</button>
+                <button id="btnPlayAgain" class="btn-gold flex-1 py-2.5 rounded-xl font-extrabold text-sm"
+                    data-i18n="playAgain">ԿՐԿԻՆ ԽԱՂԱԼ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulated Rewarded Ad Overlay -->
+    <div id="adOverlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95">
+        <div class="glass-panel rounded-2xl max-w-sm w-full p-6 text-center">
+            <div class="text-xs uppercase tracking-widest text-[#3ce3d0] font-bold mb-2" data-i18n="demoAdLabel">Դեմո
+                Գովազդային Տեսահոլովակ</div>
+            <div class="text-4xl font-display font-extrabold text-[#f5b942] my-3" id="adCountdown">3</div>
+            <p class="text-xs text-gray-300" data-i18n="demoAdDesc">Պարգևը պատրաստ է՝ վերականգնել 50% HP և մաքրել մոտակա
+                թշնամիներին։</p>
+        </div>
+    </div>
+
+    <script src="allies.js"></script>
+    <script src="cutscene.js"></script>
+    <script src="game.js"></script>
+    <script src="perf.js"></script>
+    <script src="living_world.js"></script>
+    <script src="art.js"></script>
+    <script src="retention.js"></script>
+    <script src="commercial.js"></script>
+    <script src="maps.js"></script>
+    <script src="village.js"></script>
+    <script src="swamp_zone.js"></script>
+    <script src="mountains.js"></script>
+    <script src="world_map.js"></script>
+    <script src="forest_chests.js"></script>
+    <script src="world_mountains.js"></script>
+    <script src="skilltree.js"></script>
+    <script src="v_all.js"></script>
+    <script src="menu.js"></script>
+    <script src="music.js" defer></script>
+    <script>
+        (() => {
+            const loader = document.getElementById('gameLoader');
+            const gate = document.getElementById('langGate');
+            const loaderText = loader ? loader.querySelector('.loader-text') : null;
+
+            let savedLang = null;
+            try { savedLang = localStorage.getItem('nw_lang'); } catch { }
+
+            let pageLoaded = document.readyState === 'complete';
+            let langReady = Boolean(savedLang);
+
+            function setLoaderText(lang) {
+                if (!loaderText) return;
+                loaderText.textContent = lang === 'en' ? 'LOADING...' : 'ԲԵՌՆՎՈՒՄ Է...';
+            }
+
+            function applyChosenLang(lang) {
+                document.documentElement.lang = lang;
+                const menuLangBtn = document.querySelector(`.nw-lang button[data-nw-lang="${lang}"]`)
+                    || document.querySelector(`#menuScreen .lang-btn[data-lang="${lang}"]`);
+                if (menuLangBtn) menuLangBtn.click();
+            }
+
+            window.showGameLoader = (text, percent = 0) => {
+                if (!loader) return;
+                if (loaderText && text) loaderText.textContent = text;
+                const fill = document.getElementById('loaderBarFill');
+                if (fill) fill.style.width = percent + '%';
+                loader.classList.remove('hidden');
+            };
+
+            window.updateGameLoader = (text, percent) => {
+                if (loaderText && text) loaderText.textContent = text;
+                const fill = document.getElementById('loaderBarFill');
+                if (fill) fill.style.width = percent + '%';
+            };
+
+            window.hideGameLoader = () => {
+                if (!loader) return;
+                loader.classList.add('hidden');
+            };
+
+            function hideLoaderIfReady() {
+                if (pageLoaded && langReady && loader) {
+                    applyChosenLang(savedLang);
+                    loader.classList.add('hidden');
+                }
+            }
+
+            if (!langReady && gate) {
+                if (loader) loader.classList.add('hidden');
+                gate.classList.remove('hidden');
+
+                gate.querySelectorAll('[data-pick-lang]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        savedLang = btn.dataset.pickLang;
+                        try { localStorage.setItem('nw_lang', savedLang); } catch { }
+                        setLoaderText(savedLang);
+
+                        gate.classList.add('hidden');
+                        setTimeout(() => gate.remove(), 350);
+
+                        langReady = true;
+                        if (loader) loader.classList.remove('hidden');
+
+                        if (pageLoaded) {
+                            setTimeout(hideLoaderIfReady, 600);
+                        }
+                    });
+                });
+            } else {
+                if (gate) gate.remove();
+                setLoaderText(savedLang);
+            }
+
+            window.addEventListener('load', () => {
+                pageLoaded = true;
+                hideLoaderIfReady();
+            });
+        })();
+    </script>
+</body>
+
+</html>
