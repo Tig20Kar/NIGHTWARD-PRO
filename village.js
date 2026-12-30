@@ -1389,10 +1389,13 @@
   };
 
   // ================= մթություն (գյուղն ու անտառները պետք է գտնել) =================
-  // ================= մթություն (գյուղն ու անտառները պետք է գտնել) =================
   const FOG = 1024, FK = 8, MAX_SEEN = 96;
   const seen = new Map();
   let lastTime = 0, lastX = null, lastY = null, dark = null, hole = null;
+  let villageLit = false;       // true երբ սցենարի անիմացիան սկսվել կամ ավարտվել է
+  let villageLitFade = 0;       // 0 = մութ, 1 = լրիվ բաց
+  let lastDarkT = null;
+  let villageHole = null;
   const lightRadius = () => Math.max(240, Math.min(380, Math.min(viewW, viewH) * 0.55));
 
   function softHole() {
@@ -1406,6 +1409,32 @@
     c.fillRect(0, 0, 256, 256);
     return cv;
   }
+
+  function makeVillageHole() {
+    const [cv, c] = canvas(256, 256);
+    const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, 'rgba(0,0,0,1)');
+    g.addColorStop(0.78, 'rgba(0,0,0,1)');
+    g.addColorStop(0.92, 'rgba(0,0,0,0.45)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 256);
+    return cv;
+  }
+
+  window.revealNightwardVillage = function (smooth = true) {
+    villageLit = true;
+    if (!smooth) villageLitFade = 1;
+  };
+
+  window.setNightwardVillageLit = function (lit, instant = true) {
+    villageLit = Boolean(lit);
+    if (instant) villageLitFade = villageLit ? 1 : 0;
+  };
+
+  window.isNightwardVillageLit = function () {
+    return villageLit;
+  };
 
   function seenTile(i, j) {
     const key = i + ',' + j;
@@ -1442,8 +1471,19 @@
     const rt = typeof runTime !== 'undefined' ? runTime : 0;
     if (!p || gs === 'menu') return;
     if (!hole) hole = softHole();
-    if (rt < lastTime) { seen.clear(); lastX = null; }
+    if (rt < lastTime) { seen.clear(); lastX = null; lastDarkT = null; }
     lastTime = rt;
+
+    const rawDt = lastDarkT === null ? 0.016 : t - lastDarkT;
+    const dDt = (rawDt < 0 || rawDt > 0.5) ? 0.016 : Math.min(0.08, rawDt);
+    lastDarkT = t;
+    const targetFade = villageLit ? 1 : 0;
+    if (villageLitFade !== targetFade) {
+      const step = dDt / 1.1; // ~1.1վ-ում սահուն բացվում է zoom-out-ի հետ համընթաց
+      villageLitFade = villageLitFade < targetFade
+        ? Math.min(targetFade, villageLitFade + step)
+        : Math.max(targetFade, villageLitFade - step);
+    }
 
     const r = lightRadius(), px = p.x, py = p.y;
     if (lastX === null) {
@@ -1455,9 +1495,42 @@
       lastX = px; lastY = py;
     }
 
-    const K = 4, pad = 256;
-    const x0 = cam.x - viewW / 2 - pad, y0 = cam.y - viewH / 2 - pad;
-    const w = Math.ceil((viewW + pad * 2) / K), h = Math.ceil((viewH + pad * 2) / K);
+    const cw = c.canvas ? c.canvas.width : viewW;
+    const ch = c.canvas ? c.canvas.height : viewH;
+    let minX, maxX, minY, maxY;
+    const m = typeof c.getTransform === 'function' ? c.getTransform() : null;
+    const det = m ? (m.a * m.d - m.b * m.c) : 0;
+
+    if (m && Math.abs(det) > 1e-6) {
+      const inv = m.inverse();
+      const pt = (sx, sy) => ({
+        x: inv.a * sx + inv.c * sy + inv.e,
+        y: inv.b * sx + inv.d * sy + inv.f,
+      });
+      const p0 = pt(0, 0), p1 = pt(cw, 0), p2 = pt(0, ch), p3 = pt(cw, ch);
+      minX = Math.min(p0.x, p1.x, p2.x, p3.x);
+      maxX = Math.max(p0.x, p1.x, p2.x, p3.x);
+      minY = Math.min(p0.y, p1.y, p2.y, p3.y);
+      maxY = Math.max(p0.y, p1.y, p2.y, p3.y);
+    } else {
+      const z = Math.max(0.25, window._villageZoomCurrent || 1);
+      const halfVW = viewW / (2 * z), halfVH = viewH / (2 * z);
+      minX = cam.x - halfVW;
+      maxX = cam.x + halfVW;
+      minY = cam.y - halfVH;
+      maxY = cam.y + halfVH;
+    }
+
+    const pad = 64;
+    const rawW = (maxX - minX) + pad * 2;
+    const rawH = (maxY - minY) + pad * 2;
+    const K = Math.max(4, Math.ceil(Math.max(rawW, rawH) / 1024));
+    const x0 = Math.floor((minX - pad) / K) * K;
+    const y0 = Math.floor((minY - pad) / K) * K;
+    const x1 = Math.ceil((maxX + pad) / K) * K;
+    const y1 = Math.ceil((maxY + pad) / K) * K;
+    const w = Math.max(1, Math.ceil((x1 - x0) / K));
+    const h = Math.max(1, Math.ceil((y1 - y0) / K));
     if (!dark || dark.cv.width !== w || dark.cv.height !== h) {
       const [cv, d] = canvas(w, h);
       dark = { cv, c: d };
@@ -1489,6 +1562,21 @@
     const flick = r * (1.06 + Math.sin(t * 7) * 0.012 + Math.sin(t * 17) * 0.006);
     d.globalCompositeOperation = 'destination-out';
     d.drawImage(hole, (px - flick - x0) / K, (py - flick - y0) / K, (flick * 2) / K, (flick * 2) / K);
+
+    // Անիմացիայից հետո ամբողջ գյուղը մշտապես մնում է առանց մթության
+    if (villageLitFade > 0) {
+      if (!villageHole) villageHole = makeVillageHole();
+      const vx = (ZONES.village.x - x0) / K;
+      const vy = (ZONES.village.y - y0) / K;
+      const vrx = 1750 / K;
+      const vry = 1200 / K;
+      d.save();
+      d.globalAlpha = villageLitFade;
+      d.translate(vx, vy);
+      d.scale(1, vry / vrx);
+      d.drawImage(villageHole, -vrx, -vrx, vrx * 2, vrx * 2);
+      d.restore();
+    }
     d.restore();
 
     c.save();
@@ -1497,6 +1585,7 @@
     c.drawImage(dark.cv, x0, y0, w * K, h * K);
     c.restore();
   }
+
 
   const baseMotes = typeof window.drawAmbientMotes === 'function' ? window.drawAmbientMotes : null;
   window.drawAmbientMotes = function (c) {

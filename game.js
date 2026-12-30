@@ -613,9 +613,27 @@ const zoneSystem = {
     hasMovedFromSpawn: false
 };
 
-function isCombatZone(zone) {
-    return zone === 'swamp' || zone === 'forest1' || zone === 'forest2';
+function getActiveMapId() {
+    if (typeof window.getNightwardMap === 'function') {
+        return window.getNightwardMap() || 'village';
+    }
+    try {
+        return localStorage.getItem('nightward_selected_map') ||
+            localStorage.getItem('nw_world_id') ||
+            'village';
+    } catch {
+        return 'village';
+    }
 }
+
+function isForestZone(zone) {
+    return zone === 'forest1' || zone === 'forest2' || zone === 'cursed_forest';
+}
+
+function isCombatZone(zone) {
+    return zone === 'swamp' || isForestZone(zone);
+}
+
 
 function resetZoneSystem() {
     const startX = player ? player.x : 0;
@@ -652,9 +670,15 @@ function isPointInEllipse(px, py, z) {
 }
 
 function getPlayerZone(x, y) {
+
+    if (getActiveMapId() === 'cursed_forest') {
+        return 'cursed_forest';
+    }
     const hasSwamp = !!window.NightwardSwampZone;
     const VZ = window.NightwardVillageZones;
     const hasForests = !!(VZ && (VZ.forest1 || VZ.forest2));
+
+
 
     // 1. Իրական Բալոտան (swamp_zone.js-ից)
     if (hasSwamp && isPointInEllipse(x, y, window.NightwardSwampZone)) {
@@ -910,6 +934,11 @@ function resetRun() {
     updateWeaponsHUD();
     updateHUD();
     resetZoneSystem();
+    if (typeof window.setNightwardVillageLit === 'function') {
+        const heroKey = saveData.selectedHero || 'hunter';
+        const done = !!(window.VillageCutscene && window.VillageCutscene.isDoneForHero(heroKey));
+        window.setNightwardVillageLit(done, true);
+    }
 }
 
 function getDamageMult() {
@@ -1619,6 +1648,9 @@ function update(dt) {
                 Input.clear();
                 player.moving = false;
                 player.tilt = 0;
+                if (typeof window.revealNightwardVillage === 'function') {
+                    window.revealNightwardVillage(true);
+                }
             },
             onZoomOut: () => {
                 window._villageZoomTarget = 0.68; // Կամերան սահուն բարձրանում/հեռանում է
